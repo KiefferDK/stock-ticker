@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131722">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Live ticker and watchlist for AI and chip stocks.">
+  <title>AI &amp; Chip Ticker</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root { --bg: #131722; --fg: #d1d4dc; --muted: #787b86; --line: #2a2e39; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { display: flex; flex-direction: column; min-height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 14px; border-bottom: 1px solid var(--line); }
+    h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .2px; }
+    h1 span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+    button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+      border: 0; border-radius: 10px; background: transparent; color: var(--fg); cursor: pointer; }
+    button:active { background: var(--line); }
+    button svg { width: 22px; height: 22px; }
+    .tape { flex: 0 0 auto; min-height: 46px; }
+    main { flex: 1 1 auto; display: flex; min-height: 420px; }
+    .tradingview-widget-container { width: 100%; background: var(--bg); }
+    main .tradingview-widget-container { height: 100%; flex: 1; }
+    .tradingview-widget-copyright { font-size: 11px; color: var(--muted); text-align: center; padding: 4px; }
+    .tradingview-widget-copyright a { color: var(--muted); }
+    @media (orientation: landscape) and (max-height: 500px) {
+      header { padding: 4px 14px; }
+      main { min-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI &amp; Chip Ticker<span id="clock"></span></h1>
+    <button id="reload" type="button" aria-label="Reload quotes" title="Reload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+      </svg>
+    </button>
+  </header>
+
+  <div class="tape" id="tape"></div>
+  <main id="main"></main>
+  <div class="tradingview-widget-copyright">
+    Market data by <a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">TradingView</a>
+  </div>
+
+  <script>
+    const STOCKS = [
+      ['NASDAQ:NVDA', 'NVIDIA'],
+      ['NASDAQ:ANT',  'Anthropic'],
+      ['NASDAQ:GOOG', 'Alphabet'],
+      ['NASDAQ:AMD',  'AMD'],
+      ['NASDAQ:INTC', 'Intel'],
+      ['NASDAQ:MU',   'Micron'],
+    ];
+
+    function mount(target, widget, config) {
+      target.innerHTML = '';
+      const box = document.createElement('div');
+      box.className = 'tradingview-widget-container';
+      const inner = document.createElement('div');
+      inner.className = 'tradingview-widget-container__widget';
+      inner.style.height = '100%';
+      const s = document.createElement('script');
+      s.src = 'https://s3.tradingview.com/external-embedding/embed-widget-' + widget + '.js';
+      s.async = true;
+      s.textContent = JSON.stringify(config);
+      box.append(inner, s);
+      target.append(box);
+    }
+
+    function render() {
+      mount(document.getElementById('tape'), 'ticker-tape', {
+        symbols: STOCKS.map(([proName, title]) => ({ proName, title })),
+        showSymbolLogo: true,
+        isTransparent: false,
+        displayMode: 'adaptive',
+        colorTheme: 'dark',
+        locale: 'en'
+      });
+      mount(document.getElementById('main'), 'market-overview', {
+        colorTheme: 'dark',
+        dateRange: '1D',
+        showChart: true,
+        locale: 'en',
+        width: '100%',
+        height: '100%',
+        largeChartUrl: '',
+        isTransparent: false,
+        showSymbolLogo: true,
+        showFloatingTooltip: true,
+        plotLineColorGrowing: 'rgba(41, 98, 255, 1)',
+        plotLineColorFalling: 'rgba(41, 98, 255, 1)',
+        gridLineColor: 'rgba(42, 46, 57, 0)',
+        scaleFontColor: 'rgba(209, 212, 220, 1)',
+        belowLineFillColorGrowing: 'rgba(41, 98, 255, 0.12)',
+        belowLineFillColorFalling: 'rgba(41, 98, 255, 0.12)',
+        symbolActiveColor: 'rgba(41, 98, 255, 0.12)',
+        backgroundColor: '#131722',
+        tabs: [{
+          title: 'AI & Chips',
+          symbols: STOCKS.map(([s, d]) => ({ s, d }))
+        }]
+      });
+      document.getElementById('clock').textContent =
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    document.getElementById('reload').addEventListener('click', render);
+    render();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
