@@ -22,3 +22,7 @@ If you change cached files, bump `CACHE` in `sw.js`.
 ## Note on Anthropic (NASDAQ:ANT)
 The symbol is kept as specified, but Anthropic may not be listed on NASDAQ as `ANT`.
 If its row shows no data, the symbol isn't available on TradingView; replace or remove it in `STOCKS`.
+
+## Time zone
+Charts and the header clock use Danish time (`Europe/Copenhagen`, the `TZ` constant in `index.html`).
+Tapping a stock in the watchlist opens a full chart in the app (`?tvwidgetsymbol=...`); the ‹ button returns to the list.

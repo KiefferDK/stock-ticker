@@ -24,6 +24,7 @@
       padding: 10px 14px; border-bottom: 1px solid var(--line); }
     h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: .2px; }
     h1 span { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+    button[hidden] { display: none; }
     button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
       border: 0; border-radius: 10px; background: transparent; color: var(--fg); cursor: pointer; }
     button:active { background: var(--line); }
@@ -42,7 +43,10 @@
 </head>
 <body>
   <header>
-    <h1>AI &amp; Chip Ticker<span id="clock"></span></h1>
+    <button id="back" type="button" aria-label="Back to watchlist" title="Back" hidden onclick="location.href=home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h1 style="flex:1">AI &amp; Chip Ticker<span id="clock"></span></h1>
     <button id="reload" type="button" aria-label="Reload quotes" title="Reload">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
@@ -81,6 +85,31 @@
       target.append(box);
     }
 
+    const TZ = 'Europe/Copenhagen';
+    const params = new URLSearchParams(location.search);
+    const chartSymbol = params.get('tvwidgetsymbol');
+    const home = location.origin + location.pathname;
+
+    function renderChart() {
+      // Full chart for a tapped symbol, in Danish time.
+      document.getElementById('back').hidden = false;
+      mount(document.getElementById('main'), 'advanced-chart', {
+        autosize: true,
+        symbol: chartSymbol,
+        interval: '5',
+        timezone: TZ,
+        theme: 'dark',
+        style: '1',
+        locale: 'en',
+        backgroundColor: '#131722',
+        gridColor: 'rgba(42, 46, 57, 0.6)',
+        allow_symbol_change: true,
+        hide_side_toolbar: true,
+        calendar: false,
+        support_host: 'https://www.tradingview.com'
+      });
+    }
+
     function render() {
       mount(document.getElementById('tape'), 'ticker-tape', {
         symbols: STOCKS.map(([proName, title]) => ({ proName, title })),
@@ -90,14 +119,15 @@
         colorTheme: 'dark',
         locale: 'en'
       });
-      mount(document.getElementById('main'), 'market-overview', {
+      if (chartSymbol) renderChart(); else mount(document.getElementById('main'), 'market-overview', {
         colorTheme: 'dark',
         dateRange: '1D',
         showChart: true,
         locale: 'en',
         width: '100%',
         height: '100%',
-        largeChartUrl: '',
+        largeChartUrl: home,
+        timezone: TZ,
         isTransparent: false,
         showSymbolLogo: true,
         showFloatingTooltip: true,
@@ -115,7 +145,7 @@
         }]
       });
       document.getElementById('clock').textContent =
-        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        new Date().toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
     }
 
     document.getElementById('reload').addEventListener('click', render);

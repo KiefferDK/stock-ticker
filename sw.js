@@ -1,6 +1,6 @@
 // Minimal service worker: caches the app shell so the app installs and opens
 // offline-friendly, while TradingView widget traffic always goes straight to the network.
-const CACHE = 'ticker-v1';
+const CACHE = 'ticker-v2';
 const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
