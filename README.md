@@ -26,3 +26,8 @@ If its row shows no data, the symbol isn't available on TradingView; replace or 
 ## Time zone
 Charts and the header clock use Danish time (`Europe/Copenhagen`, the `TZ` constant in `index.html`).
 Tapping a stock in the watchlist opens a full chart in the app (`?tvwidgetsymbol=...`); the ‹ button returns to the list.
+
+## Pre-market / after-hours
+The **Pre / After hours** tab shows a TradingView Symbol Info card per stock, which shows the
+extended-hours price next to the regular-session close. Tapping a stock in the watchlist shows the
+same card above its chart. The watchlist table itself only shows regular-session prices.

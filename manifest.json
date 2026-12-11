@@ -1,7 +1,7 @@
 {
   "name": "AI & Chip Ticker",
   "short_name": "Ticker",
-  "description": "Live ticker and watchlist for NVDA, ANT, GOOG, AMD, INTC and MU.",
+  "description": "Live ticker and watchlist for AI and chip stocks.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

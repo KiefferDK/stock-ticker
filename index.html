@@ -33,6 +33,15 @@
     main { flex: 1 1 auto; display: flex; min-height: 420px; }
     .tradingview-widget-container { width: 100%; background: var(--bg); }
     main .tradingview-widget-container { height: 100%; flex: 1; }
+    .tabs { display: flex; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+    .tabs[hidden] { display: none; }
+    .tabs button { width: auto; height: 32px; padding: 0 12px; font-size: 14px; color: var(--muted); border-radius: 8px; }
+    .tabs button[aria-selected="true"] { background: var(--line); color: var(--fg); }
+    main:has(.ext), main:has(.info) { flex-direction: column; }
+    .ext { display: flex; flex-direction: column; width: 100%; }
+    .card { border-bottom: 1px solid var(--line); min-height: 170px; }
+    .info { flex: 0 0 auto; min-height: 170px; }
+    .chart { flex: 1 1 auto; min-height: 360px; display: flex; }
     .tradingview-widget-copyright { font-size: 11px; color: var(--muted); text-align: center; padding: 4px; }
     .tradingview-widget-copyright a { color: var(--muted); }
     @media (orientation: landscape) and (max-height: 500px) {
@@ -55,6 +64,10 @@
   </header>
 
   <div class="tape" id="tape"></div>
+  <nav id="tabs" class="tabs" role="tablist">
+    <button type="button" role="tab" data-view="list">Watchlist</button>
+    <button type="button" role="tab" data-view="ext">Pre / After hours</button>
+  </nav>
   <main id="main"></main>
   <div class="tradingview-widget-copyright">
     Market data by <a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">TradingView</a>
@@ -68,6 +81,10 @@
       ['NASDAQ:AMD',  'AMD'],
       ['NASDAQ:INTC', 'Intel'],
       ['NASDAQ:MU',   'Micron'],
+      ['NASDAQ:AVGO', 'Broadcom'],
+      ['NYSE:VRT',    'Vertiv'],
+      ['NASDAQ:ASML', 'ASML'],
+      ['NYSE:TSM',    'TSMC'],
     ];
 
     function mount(target, widget, config) {
@@ -90,10 +107,41 @@
     const chartSymbol = params.get('tvwidgetsymbol');
     const home = location.origin + location.pathname;
 
+    function infoConfig(symbol) {
+      return { symbol, width: '100%', locale: 'en', colorTheme: 'dark', isTransparent: true };
+    }
+
+    // Pre-market / after-hours view: one Symbol Info card per stock. These cards show
+    // TradingView's extended-hours price next to the regular close when the market is closed.
+    function renderExtended() {
+      const main = document.getElementById('main');
+      main.innerHTML = '<div id="ext" class="ext"></div>';
+      const ext = document.getElementById('ext');
+      for (const [s] of STOCKS) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        ext.append(card);
+        mount(card, 'symbol-info', infoConfig(s));
+      }
+    }
+
+    let view = 'list';
+    try { view = localStorage.getItem('view') || 'list'; } catch (e) {}
+    function setView(v) {
+      view = v;
+      try { localStorage.setItem('view', v); } catch (e) {}
+      document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v));
+      render();
+    }
+
     function renderChart() {
       // Full chart for a tapped symbol, in Danish time.
       document.getElementById('back').hidden = false;
-      mount(document.getElementById('main'), 'advanced-chart', {
+      document.getElementById('tabs').hidden = true;
+      const main = document.getElementById('main');
+      main.innerHTML = '<div id="info" class="info"></div><div id="chart" class="chart"></div>';
+      mount(document.getElementById('info'), 'symbol-info', infoConfig(chartSymbol));
+      mount(document.getElementById('chart'), 'advanced-chart', {
         autosize: true,
         symbol: chartSymbol,
         interval: '5',
@@ -119,7 +167,7 @@
         colorTheme: 'dark',
         locale: 'en'
       });
-      if (chartSymbol) renderChart(); else mount(document.getElementById('main'), 'market-overview', {
+      if (chartSymbol) renderChart(); else if (view === 'ext') renderExtended(); else mount(document.getElementById('main'), 'market-overview', {
         colorTheme: 'dark',
         dateRange: '1D',
         showChart: true,
@@ -149,6 +197,10 @@
     }
 
     document.getElementById('reload').addEventListener('click', render);
+    document.querySelectorAll('#tabs button').forEach(b => {
+      b.setAttribute('aria-selected', b.dataset.view === view);
+      b.addEventListener('click', () => setView(b.dataset.view));
+    });
     render();
 
     if ('serviceWorker' in navigator) {
